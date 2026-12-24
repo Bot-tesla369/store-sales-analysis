@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Store sales analysis</title>
+<script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<style>
+@font-face{font-family:"Instrument Sans";src:url("/assets/instrument-sans.woff2") format("woff2");font-weight:400 700;font-display:swap}
+:root{--page:#f4f6fa;--surface:#ffffff;--ink:#0f2140;--muted:#55637a;--line:#d8dfe9;--accent:#1b64be;--series-1:#257de0;--series-2:#f47230;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--page:#0b1424;--surface:#121e33;--ink:#e9eff8;--muted:#9fadc3;--line:#26344d;--accent:#6aabf1;--series-1:#338ced;--series-2:#e76624;color-scheme:dark}}
+:root[data-theme="dark"]{--page:#0b1424;--surface:#121e33;--ink:#e9eff8;--muted:#9fadc3;--line:#26344d;--accent:#6aabf1;--series-1:#338ced;--series-2:#e76624;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 "Instrument Sans",system-ui,sans-serif}
+.wrap{max-width:1160px;margin:0 auto;padding:0 20px}
+header{background:var(--surface);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between;padding-top:14px;padding-bottom:14px}
+h1{font-size:22px;margin:0;font-weight:700}
+header p{margin:0;color:var(--muted)}
+nav{display:flex;gap:18px;align-items:center}
+a{color:var(--accent)}
+button,select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.figures{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding:16px 0 12px}
+.figures div{border-left:2px solid var(--line);padding-left:12px}
+.figures b{display:block;font-size:26px;font-weight:600;line-height:1.2}
+.figures span{color:var(--muted);font-size:13px}
+.filters{display:flex;flex-wrap:wrap;gap:10px 20px;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+label{color:var(--muted)}
+section{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:14px 0;min-width:0}
+h2{font-size:16px;margin:0 0 2px;font-weight:600}
+.note{color:var(--muted);font-size:13px;margin:0 0 6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.two section{margin:0}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+svg{display:block;width:100%;overflow:visible}
+svg text{fill:var(--muted);font:12px "Instrument Sans",system-ui,sans-serif}
+svg text.v{fill:var(--ink)}
+.grid{stroke:var(--line);stroke-width:1}
+details{margin-top:8px}
+summary{cursor:pointer;color:var(--accent);font-size:13px}
+.scroll{overflow:auto;max-height:320px}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:4px 8px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:500;position:sticky;top:0;background:var(--surface)}
+#tip{position:fixed;pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:13px;white-space:pre-line;max-width:260px;z-index:9}
+footer{color:var(--muted);font-size:13px;padding:8px 0 24px}
+@media (max-width:860px){.two{grid-template-columns:minmax(0,1fr)}.figures{grid-template-columns:1fr 1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div><h1>Store sales analysis</h1><p>Who buys the most, what sells, and what comes next?</p></div>
+  <nav><a href="/">Portfolio</a><a href="https://github.com/Bot-tesla369/store-sales-analysis">Code</a><button id="theme" type="button"></button></nav>
+</div></header>
+<main class="wrap">
+  <div class="figures" id="figures"></div>
+  <div class="filters">
+    <label>Country <select id="group"><option value="all">All countries</option><option value="UK">United Kingdom</option><option value="Other">Other countries</option></select></label>
+    <label>Period <select id="period"><option value="all">All data (Dec 2009 to 9 Dec 2011)</option><option value="y2010">2010</option><option value="y2011">2011 (to 9 Dec)</option><option value="last12">Dec 2010 to Nov 2011</option></select></label>
+  </div>
+  <section>
+    <h2>Weekly net sales</h2>
+    <p class="note" id="salesNote"></p>
+    <div class="legend" id="salesLegend"></div>
+    <div id="sales"></div>
+    <details><summary>Show table by month</summary><div class="scroll" id="salesTable"></div></details>
+    <details id="fcDetails"><summary>Show forecast table</summary><div class="scroll" id="fcTable"></div></details>
+  </section>
+  <div class="two">
+    <section>
+      <h2>Customer groups</h2>
+      <p class="note">All 24 months. The period filter does not change this chart.</p>
+      <div class="legend"><span><i style="background:var(--series-1)"></i>Share of customers</span><span><i style="background:var(--series-2)"></i>Share of their sales</span></div>
+      <div id="segments"></div>
+      <details><summary>Show table</summary><div class="scroll" id="segTable"></div></details>
+    </section>
+    <section>
+      <h2>Top 10 products by net sales</h2>
+      <p class="note">Follows both filters.</p>
+      <div id="products"></div>
+      <details><summary>Show table</summary><div class="scroll" id="prodTable"></div></details>
+    </section>
+  </div>
+  <footer>Data: Chen, D. (2012), Online Retail II, UCI Machine Learning Repository, <a href="https://doi.org/10.24432/C5CG6D">doi.org/10.24432/C5CG6D</a>, CC BY 4.0. Net sales: product sales minus returns, in GBP. Only totals are shown.</footer>
+</main>
+<div id="tip" role="status" hidden></div>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const D = JSON.parse(document.getElementById("data").textContent);
+const $ = id => document.getElementById(id);
+const RANGES = {all:["2009-12-01","2011-12-09"],y2010:["2010-01-01","2010-12-31"],y2011:["2011-01-01","2011-12-09"],last12:["2010-12-01","2011-11-30"]};
+const gbp = v => "£" + Math.round(v).toLocaleString("en-GB");
+const short = v => v >= 1e6 ? "£" + (v/1e6).toFixed(2) + "M" : v >= 1e3 ? "£" + Math.round(v/1e3) + "k" : "£" + Math.round(v);
+const pct = v => (100*v).toFixed(1) + "%";
+const day = s => new Date(s + "T00:00:00Z");
+const fmtDay = s => day(s).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+
+// theme toggle
+const root = document.documentElement, media = matchMedia("(prefers-color-scheme: dark)");
+const isDark = () => root.dataset.theme ? root.dataset.theme === "dark" : media.matches;
+const label = () => $("theme").textContent = isDark() ? "Light mode" : "Dark mode";
+$("theme").onclick = () => { root.dataset.theme = isDark() ? "light" : "dark"; try{localStorage.setItem("theme", root.dataset.theme)}catch(e){} label(); };
+media.addEventListener("change", label); label();
+
+// tooltip
+const tip = $("tip");
+function showTip(text, x, y){ tip.textContent = text; tip.hidden = false;
+  tip.style.left = Math.max(4, Math.min(x + 12, innerWidth - tip.offsetWidth - 8)) + "px";
+  tip.style.top = Math.max(4, y - tip.offsetHeight - 10) + "px"; }
+const hideTip = () => tip.hidden = true;
+addEventListener("scroll", hideTip, {passive:true});
+function hoverables(box){
+  box.querySelectorAll("[data-tip]").forEach(el => {
+    el.onpointermove = e => showTip(el.dataset.tip, e.clientX, e.clientY);
+    el.onpointerleave = el.onblur = hideTip;
+    el.onfocus = () => { const r = el.getBoundingClientRect(); showTip(el.dataset.tip, r.left, r.top); };
+  });
+}
+function table(id, head, rows){
+  $(id).innerHTML = "<table><thead><tr>" + head.map(h => "<th>" + h + "</th>").join("") + "</tr></thead><tbody>" +
+    rows.map(r => "<tr>" + r.map(c => "<td>" + esc(c) + "</td>").join("") + "</tr>").join("") + "</tbody></table>";
+}
+const value = (row, g) => g === "UK" ? row.uk : g === "Other" ? row.other : row.uk + row.other;
+
+function niceStep(max){ const p = 10 ** Math.floor(Math.log10(max/4)); return [1,2,2.5,5,10].map(m => m*p).find(s => max/s <= 4.5); }
+
+function salesChart(g, p){
+  const [from, to] = RANGES[p];
+  const rows = D.weekly.filter(w => w.week >= from && w.week <= to);
+  const withFc = g === "all" && to === "2011-12-09";
+  const fc = withFc ? D.forecast : [];
+  $("salesNote").textContent = withFc ? "Full weeks only, plus a 12 week forecast (" + D.method + ", average miss " + D.mape + "% in the test)."
+    : g === "all" ? "Full weeks only. Choose a period that reaches 2011 to see the forecast."
+    : "Full weeks only. The forecast is for all countries together.";
+  $("salesLegend").innerHTML = '<span><i style="background:var(--series-1)"></i>Real sales</span>' + (withFc ?
+    '<span><i style="background:var(--series-2)"></i>Forecast</span><span><i style="background:var(--series-2);opacity:.4"></i>80% range</span><span><i style="background:var(--series-2);opacity:.18"></i>95% range</span>' : "");
+  $("fcDetails").hidden = !withFc;
+
+  const pts = rows.map(r => ({w:r.week, v:value(r,g)})).concat(fc.map(f => ({w:f.week, f})));
+  const box = $("sales"), W = box.clientWidth, H = W < 600 ? 220 : 260, L = 48, R = 8, T = 10, B = 24;
+  const max = Math.max(...pts.map(d => d.f ? d.f.hi95 : d.v)), step = niceStep(max), top = Math.ceil(max/step)*step;
+  const t0 = day(pts[0].w), t1 = day(pts[pts.length-1].w);
+  const x = w => L + (day(w) - t0) / (t1 - t0) * (W - L - R);
+  const y = v => T + (1 - v/top) * (H - T - B);
+  let s = "";
+  for(let v = 0; v <= top; v += step) s += `<line class="grid" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${v ? short(v) : "0"}</text>`;
+  const ticks = []; let last = "";
+  pts.forEach(d => { const m = d.w.slice(0,7); if(m !== last){ ticks.push(d.w); last = m; } });
+  const every = Math.ceil(ticks.length / Math.max(2, Math.floor((W-L)/80)));
+  ticks.filter((_,i) => i % every === 0).forEach(w => { if(x(w) < W - 30) s += `<text x="${x(w)}" y="${H-6}">${day(w).toLocaleDateString("en-GB",{month:"short",year:"2-digit",timeZone:"UTC"})}</text>`; });
+  if(fc.length){
+    const band = (lo, hi, o) => `<path fill="var(--series-2)" opacity="${o}" d="M${fc.map(f => x(f.week)+","+y(f[hi])).join("L")}L${fc.slice().reverse().map(f => x(f.week)+","+y(f[lo])).join("L")}Z"/>`;
+    s += band("lo95","hi95",.16) + band("lo80","hi80",.3);
+    s += `<polyline fill="none" stroke="var(--series-2)" stroke-width="2" points="${fc.map(f => x(f.week)+","+y(f.mean)).join(" ")}"/>`;
+  }
+  s += `<polyline fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round" points="${rows.map(r => x(r.week)+","+y(value(r,g))).join(" ")}"/>`;
+  s += `<line id="cross" class="grid" y1="${T}" y2="${H-B}" style="stroke:var(--muted)" visibility="hidden"/><circle id="dot" r="4" stroke="var(--surface)" stroke-width="2" visibility="hidden"/>`;
+  box.innerHTML = `<svg height="${H}" viewBox="0 0 ${W} ${H}" tabindex="0" role="img" aria-label="Weekly net sales. Use left and right arrows to read each week.">${s}</svg>`;
+
+  const svg = box.firstChild, cross = svg.querySelector("#cross"), dot = svg.querySelector("#dot");
+  let at = pts.length - 1;
+  function mark(i){
+    at = Math.max(0, Math.min(pts.length-1, i));
+    const d = pts[at], v = d.f ? d.f.mean : d.v, r = svg.getBoundingClientRect();
+    cross.setAttribute("x1", x(d.w)); cross.setAttribute("x2", x(d.w)); cross.setAttribute("visibility","visible");
+    dot.setAttribute("cx", x(d.w)); dot.setAttribute("cy", y(v)); dot.setAttribute("fill", d.f ? "var(--series-2)" : "var(--series-1)"); dot.setAttribute("visibility","visible");
+    showTip("Week of " + fmtDay(d.w) + "\n" + (d.f ? "Forecast " + gbp(v) + "\n80%: " + gbp(d.f.lo80) + " to " + gbp(d.f.hi80) + "\n95%: " + gbp(d.f.lo95) + " to " + gbp(d.f.hi95) : "Sales " + gbp(v)), r.left + x(d.w), r.top + y(v));
+  }
+  const off = () => { hideTip(); cross.setAttribute("visibility","hidden"); dot.setAttribute("visibility","hidden"); };
+  svg.onpointermove = svg.onpointerdown = e => { const px = e.clientX - svg.getBoundingClientRect().left;
+    let best = 0; pts.forEach((d,i) => { if(Math.abs(x(d.w)-px) < Math.abs(x(pts[best].w)-px)) best = i; }); mark(best); };
+  svg.onpointerleave = svg.onblur = off;
+  svg.onfocus = () => mark(at);
+  svg.onkeydown = e => { if(e.key === "ArrowLeft" || e.key === "ArrowRight"){ e.preventDefault(); mark(at + (e.key === "ArrowLeft" ? -1 : 1)); } };
+
+  table("salesTable", ["Month","Net sales"], D.monthly.filter(m => m.month >= from.slice(0,7) && m.month <= to.slice(0,7))
+    .map(m => [m.month + (m.complete ? "" : " (to 9 Dec)"), gbp(value(m,g))]));
+  table("fcTable", ["Week","Forecast","80% range","95% range"], D.forecast.map(f => [f.week, gbp(f.mean), gbp(f.lo80)+" to "+gbp(f.hi80), gbp(f.lo95)+" to "+gbp(f.hi95)]));
+}
+
+// rounded at the data end only
+const bar = (x, y, w, h, color) => { const r = Math.min(4, w); return `<path fill="${color}" d="M${x},${y}h${w-r}q${r},0 ${r},${r}v${h-2*r}q0,${r} ${-r},${r}h${r-w}Z"/>`; };
+
+function segmentChart(g){
+  const rows = D.segments.filter(r => r.group === g);
+  const box = $("segments"), W = box.clientWidth, row = 62, H = rows.length*row;
+  const max = Math.max(...rows.flatMap(r => [r.customer_share, r.sales_share]));
+  const s = rows.map((r,i) => {
+    const y = i*row, w = v => Math.max(2, v/max*(W-52));
+    return `<g tabindex="0" data-tip="${esc(r.segment + "\n" + r.customers.toLocaleString("en-GB") + " customers (" + pct(r.customer_share) + ")\n" + pct(r.sales_share) + " of their sales\nMedian: " + r.median_orders + " orders, " + gbp(r.median_gbp) + "\nLast order " + r.median_days_since + " days before the end")}">
+      <rect width="${W}" height="${row}" y="${y}" fill="transparent"/>
+      <text class="v" x="0" y="${y+16}">${esc(r.segment)}</text>
+      ${bar(0, y+22, w(r.customer_share), 14, "var(--series-1)")}<text class="v" x="${w(r.customer_share)+6}" y="${y+33}">${Math.round(100*r.customer_share)}%</text>
+      ${bar(0, y+38, w(r.sales_share), 14, "var(--series-2)")}<text class="v" x="${w(r.sales_share)+6}" y="${y+49}">${Math.round(100*r.sales_share)}%</text></g>`;
+  }).join("");
+  box.innerHTML = `<svg height="${H}" viewBox="0 0 ${W} ${H}" role="group" aria-label="Customer groups">${s}</svg>`;
+  hoverables(box);
+  table("segTable", ["Group","Customers","Share","Sales share","Median orders","Median spend","Days since"],
+    rows.map(r => [r.segment, r.customers.toLocaleString("en-GB"), pct(r.customer_share), pct(r.sales_share), r.median_orders, gbp(r.median_gbp), r.median_days_since]));
+}
+
+function productChart(g, p){
+  const rows = D.products.filter(r => r.group === g && r.period === p);
+  const box = $("products"), W = box.clientWidth, row = 38, H = rows.length*row;
+  const max = Math.max(...rows.map(r => r.net_sales)), chars = Math.floor((W-60)/8);
+  const s = rows.map((r,i) => {
+    const y = i*row, w = Math.max(2, r.net_sales/max*(W-58));
+    const name = r.description.length > chars ? r.description.slice(0, chars-1) + "…" : r.description;
+    return `<g tabindex="0" data-tip="${esc(r.description + "\nCode " + r.stock + "\n" + gbp(r.net_sales) + ", " + r.units.toLocaleString("en-GB") + " units")}">
+      <rect width="${W}" height="${row}" y="${y}" fill="transparent"/>
+      <text class="v" x="0" y="${y+14}">${esc(name)}</text>
+      ${bar(0, y+20, w, 11, "var(--series-1)")}<text x="${w+6}" y="${y+30}">${short(r.net_sales)}</text></g>`;
+  }).join("");
+  box.innerHTML = `<svg height="${H}" viewBox="0 0 ${W} ${H}" role="group" aria-label="Top products">${s}</svg>`;
+  hoverables(box);
+  table("prodTable", ["Product","Units","Net sales"], rows.map(r => [r.description, r.units.toLocaleString("en-GB"), gbp(r.net_sales)]));
+}
+
+function figures(g, p){
+  const [from, to] = RANGES[p];
+  const m = D.monthly.filter(r => r.month >= from.slice(0,7) && r.month <= to.slice(0,7));
+  const sales = m.reduce((a,r) => a + value(r,g), 0);
+  const orders = m.reduce((a,r) => a + (g === "UK" ? r.uk_orders : g === "Other" ? r.other_orders : r.uk_orders + r.other_orders), 0);
+  $("figures").innerHTML = [[short(sales),"Net sales"],[orders.toLocaleString("en-GB"),"Orders"],[gbp(sales/orders),"Net sales per order"],
+    [pct(D.top20_share),"Sales from the top 20% of customers (all data, customers with ID)"]]
+    .map(f => "<div><b>" + f[0] + "</b><span>" + f[1] + "</span></div>").join("");
+}
+
+function draw(){
+  const g = $("group").value, p = $("period").value;
+  hideTip(); figures(g,p); salesChart(g,p); segmentChart(g); productChart(g,p);
+}
+$("group").onchange = $("period").onchange = draw;
+let width = innerWidth, timer;
+addEventListener("resize", () => { if(innerWidth === width) return; width = innerWidth; clearTimeout(timer); timer = setTimeout(draw, 120); });
+draw();
+</script>
+</body>
+</html>

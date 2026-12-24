@@ -1,0 +1,4 @@
+"method","mae_gbp","mape_pct","weeks_in_80","weeks_in_95"
+"Naive",95065,31.6,11,12
+"Seasonal naive",41637,16.8,8,9
+"ARIMA + yearly waves",34277,12.3,10,11

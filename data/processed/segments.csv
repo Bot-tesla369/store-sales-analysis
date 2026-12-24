@@ -1,0 +1,13 @@
+"group","segment","customers","median_days_since","median_orders","median_gbp","sales","customer_share","sales_share"
+"all","Best customers",1217,17,13,4686,12129500.53,0.2087,0.7413
+"all","Slipping away",1514,188,4,1348,2684829.07,0.2596,0.1641
+"all","Recent, small",1160,24,3,723,954491.33,0.1989,0.0583
+"all","Gone, small",1941,398,1,256,592749.2,0.3328,0.0362
+"UK","Best customers",1100,17,13,4565,9938558.19,0.2068,0.7274
+"UK","Slipping away",1370,190,4,1314,2342616.71,0.2576,0.1714
+"UK","Recent, small",1055,24,3,713,855203.8,0.1983,0.0626
+"UK","Gone, small",1794,401,1,250,527550.58,0.3373,0.0386
+"Other","Best customers",117,20,10,5722,2190942.34,0.2281,0.8122
+"Other","Slipping away",144,181.5,3,1640,342212.36,0.2807,0.1269
+"Other","Recent, small",105,22,2,795,99287.53,0.2047,0.0368
+"Other","Gone, small",147,367,1,360,65198.62,0.2865,0.0242
