@@ -9,6 +9,8 @@
 
 **[Open the live dashboard](https://bot-tesla369.github.io/store-sales-analysis/)** · [Read the notebook](notebooks/01_store_sales.ipynb) (R)
 
+**Want this for your business?** [See services and prices](https://bot-tesla369.github.io/services/) · [Ver servicios en español](https://bot-tesla369.github.io/servicios/)
+
 ## 3 key results
 
 - **Money is concentrated:** the top 20% of customers bring 76.7% of the sales made to customers with an ID.
